@@ -6,17 +6,17 @@ An OpenCode terminal and Desktop plugin that lists the upstream providers for th
 
 ## Features
 
-- Native terminal sidebar and Desktop session side panel with input, output, and cache-read prices per million tokens.
+- Native terminal sidebar and Desktop surfaces (side panel, composer pill popover, and modal dialog) show input, output, and cache-read prices per million tokens.
 - Rolling 30-minute throughput, latency, and uptime when OpenRouter supplies them; one-day uptime is used as a labelled fallback.
 - Click a provider to force subsequent requests for that model to use it.
 - Hard routing uses `provider.order` and `provider.only` with `allow_fallbacks: false`; OpenRouter cannot silently fail over to another provider.
 - “Automatic routing” restores normal routing for the model.
-- `/openrouter` (or `/or-provider`) opens a searchable terminal provider picker.
+- `/openrouter` (or `/or-provider`) opens a searchable terminal provider picker. In Desktop, `/openrouter` opens the side-panel tab, except in a new or empty session, where it opens the modal picker instead. A pill above the composer, shown only for OpenRouter models and labelled with the pinned provider, also opens the modal picker. The modal picker has an **Open side panel** button.
 - Terminal and Desktop selections share the same per-model state and refresh every 60 seconds by default.
 
 ## Install
 
-Requires OpenCode 2.2.5 or newer. Desktop support uses OpenCode's experimental GUI plugin API.
+Requires OpenCode 2.6.0 or newer. Desktop support uses OpenCode's Rust GUI plugin API (contract 1.22); older Electron-era Desktop builds ignore the GUI part.
 
 ### Ask your AI assistant
 
@@ -67,7 +67,7 @@ The package exports `./server`, `./tui` (TypeScript source at `src/tui.tsx`), an
 ## Use
 
 1. Connect OpenRouter in OpenCode and select an OpenRouter model.
-2. In the terminal, expand **OpenRouter Provider** in the session sidebar. In Desktop, open the **OpenRouter** tab in the session side panel.
+2. In the terminal, expand **OpenRouter Provider** in the session sidebar. In Desktop, use the **OpenRouter** tab in the session side panel, or the provider pill above the composer that appears when an OpenRouter model is selected. In a new session, `/openrouter` opens the modal picker instead of the side-panel tab.
 3. Click a provider. The filled dot marks the active selection.
 4. Click **Automatic routing** to remove the pin.
 
@@ -104,7 +104,9 @@ npm install
 npm run check
 ```
 
-The check runs typechecking and unit and RPC tests. Core modules are independent of either renderer. Tests cover model normalization, endpoint grouping, authenticated fetches, formatting, persistence, Desktop RPC handlers, and hard-routing behavior. A DOM rendering test also switches the real Desktop panel between light and dark modes and verifies its computed dropdown, color-scheme, and price-highlight styles.
+The check runs typechecking (including the Desktop `gui/` folder against the 1.22 contract types), unit and RPC tests. Shared pure modules live in `gui/shared/` (the Desktop plugin folder cannot import from outside itself), with re-export shims in `src/`. Tests cover model normalization, endpoint grouping, authenticated fetches, formatting, persistence, Desktop RPC handlers, and hard-routing behavior.
+
+To exercise the real Desktop GUI without disturbing your daily setup, use a throwaway config/data dir with a private server (`opencode serve --port <free>`) and launch Desktop against it with `OPENCODE_NO_LOCAL_SERVER=1 OPENCODE_SERVER_URL=http://127.0.0.1:<port> OPENCODE_SERVER_PASSWORD=<printed password> opencode-desktop --no-local-server --plugin-dir gui --plugin-hot`. Add `OPENCODE_OPENROUTER_STATE_PATH` pointing at a seeded copy if you don't want test selections in your real state file. The real state file does not follow `XDG_CONFIG_HOME`. Headless fixture rendering also works: `opencode-desktop --scene session --plugin-dir gui --snap out.png --tree out.json --settle --whole-window`. See `agents/issues/1-desktop-rust-gui-migration/research.md` for the full recipe and nested-Gamescope screenshot workflow.
 
 The sidebar rendering and mouse-interaction check requires Node.js 26.4 or newer with native FFI enabled:
 
