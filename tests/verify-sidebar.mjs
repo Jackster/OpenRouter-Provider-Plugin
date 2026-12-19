@@ -30,6 +30,7 @@ globalThis.fetch = async () => new Response(JSON.stringify({ data: { endpoints: 
   },
 ] } }), { status: 200, headers: { "content-type": "application/json" } })
 
+let currentModel = { providerID: "openrouter", modelID: "liquid/lfm-2.5-2.6b:free" }
 let slot
 let layer
 let command
@@ -65,7 +66,7 @@ const ctx = {
   } },
   ui: {
     router: { current: () => ({ type: "home" }) },
-    model: { current: () => ({ providerID: "openrouter", modelID: "liquid/lfm-2.5-2.6b:free" }) },
+    model: { current: () => currentModel },
     slot: (claim) => { slot = claim },
     toast: { show: () => {} },
     dialog: {
@@ -87,6 +88,18 @@ try {
     }))
       .replace(/(from\s+["'][^"']+)\.ts(["'])/g, "$1.js$2")
     await writeFile(join(compiled, file.replace(/\.tsx?$/, ".js")), output)
+  }
+  // src/ shims re-export from gui/shared/; mirror that layout in the temp dir.
+  const sharedCompiled = join(directory, "gui", "shared")
+  await mkdir(sharedCompiled, { recursive: true })
+  for (const file of (await readdir(join(root, "gui", "shared"))).filter((file) => /\.tsx?$/.test(file))) {
+    const source = await readFile(join(root, "gui", "shared", file), "utf8")
+    const output = (await transformSolidSource(source, {
+      filename: join(root, "gui", "shared", file),
+      resolvePath: (specifier) => specifier === "solid-js" ? "solid-js/dist/solid.js" : specifier,
+    }))
+      .replace(/(from\s+["'][^"']+)\.ts(["'])/g, "$1.js$2")
+    await writeFile(join(sharedCompiled, file.replace(/\.tsx?$/, ".js")), output)
   }
   const entrypoint = join(compiled, "tui.js")
   const plugin = (await import(pathToFileURL(entrypoint).href)).default
@@ -153,7 +166,17 @@ try {
       await terminal.dispose()
     }
   }
-  console.log("\nVerified narrow/wide rendering, provider selection, and automatic-routing reset.")
+  // A defined non-OpenRouter model hides the section entirely.
+  currentModel = { providerID: "anthropic", modelID: "claude-sonnet-4" }
+  const hidden = await testRender(() => slot.render({ sessionID: "session-test" }), { width: 38, height: 24 })
+  try {
+    await hidden.flush()
+    assert.doesNotMatch(hidden.captureCharFrame(), /OpenRouter Provider/)
+  } finally {
+    await hidden.dispose()
+  }
+
+  console.log("\nVerified narrow/wide rendering, provider selection, automatic-routing reset, and hidden non-OpenRouter state.")
 } finally {
   globalThis.fetch = previousFetch
   if (previousStatePath === undefined) delete process.env.OPENCODE_OPENROUTER_STATE_PATH
