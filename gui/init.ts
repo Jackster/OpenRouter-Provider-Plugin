@@ -339,6 +339,8 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
               icon: "providers",
               size: "small",
               variant: "outline",
+              disabled: !hasSessionMessages(),
+              help: hasSessionMessages() ? undefined : "Available once the session has its first message",
               onPress: view.Handler(() => {
                 Layout.OpenPanel("providers")
                 Dialog.Close()
@@ -410,6 +412,9 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
   // The host may clear plugin badges when its model catalog reloads.
   Models.Changed.Connect(() => publishBadge())
 
+  // Redraw when turns arrive so the dialog's side-panel button enables.
+  Timeline.Changed.Connect(() => changed.Fire())
+
   // Watch the composer model (the host offers no model-changed signal) and
   // refresh on the configured interval; fetch only while a model needs it.
   task.spawn(async () => {
@@ -429,10 +434,14 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
 
   // A side-panel tab needs a session with messages; on a draft (or a session
   // with no turns yet) OpenPanel is a no-op, so fall back to the dialog.
+  function hasSessionMessages(): boolean {
+    const session = Sessions.Routed()
+    return !!session && Timeline.Turns(session.id).length > 0
+  }
+
   function openTabOrDialog(): void {
     void load()
-    const session = Sessions.Routed()
-    if (session && Timeline.Turns(session.id).length > 0) {
+    if (hasSessionMessages()) {
       Layout.OpenPanel("providers")
     } else {
       Dialog.Open("providers-dialog")
