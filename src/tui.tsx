@@ -3,7 +3,7 @@ import type { Plugin } from "@opencode/plugin/tui"
 import type { Context } from "@opencode/plugin/tui/context"
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js"
 import { openRouterKey } from "./credentials.ts"
-import { formatEffectivePrice, formatPrice, metricsLine } from "./format.ts"
+import { formatCacheHitRate, formatEffectivePrice, formatPrice, metricsLine } from "./format.ts"
 import { isOpenRouterModel, normalizeModelID, shortModelID } from "./model.ts"
 import { fetchProviders } from "./openrouter.ts"
 import { nextProviderSort, priceExtreme, priceExtremes, providerSortLabel, sortProviders } from "./providers.ts"
@@ -212,8 +212,8 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
           <For each={sortedProviders()}>
             {(provider) => {
               const active = () => selected()?.provider === provider.slug
-              const color = (key: StatKey) => {
-                const extreme = priceExtreme(provider, key, extremes())
+              const color = (key: StatKey, higherIsBetter = false) => {
+                const extreme = priceExtreme(provider, key, extremes(), higherIsBetter)
                 return extreme === "cheapest" ? theme().text.feedback.success.base : extreme === "most-expensive" ? theme().text.feedback.error.base : theme().text.base
               }
               return (
@@ -222,6 +222,11 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
                     {active() ? "●" : "○"} {provider.name}{provider.variantCount > 1 ? ` +${provider.variantCount - 1}` : ""}
                   </text>
                   <box flexDirection="column" paddingLeft={2}>
+                    <box flexDirection="row">
+                      <text fg={theme().text.base}>Effective </text>
+                      <text fg={color("effectivePrice")}>{formatEffectivePrice(provider.effectivePrice)}</text>
+                      <text fg={theme().text.base}> /M</text>
+                    </box>
                     <box flexDirection="row">
                       <text fg={theme().text.base}>In </text>
                       <text fg={color("promptPrice")}>{formatPrice(provider.promptPrice)}</text>
@@ -235,9 +240,8 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
                       <text fg={theme().text.base}> /M</text>
                     </box>
                     <box flexDirection="row">
-                      <text fg={theme().text.base}>Effective </text>
-                      <text fg={color("effectivePrice")}>{formatEffectivePrice(provider.effectivePrice)}</text>
-                      <text fg={theme().text.base}> /M</text>
+                      <text fg={theme().text.base}>Cache hit rate </text>
+                      <text fg={color("cacheHitRate", true)}>{formatCacheHitRate(provider.cacheHitRate)}</text>
                     </box>
                     <text fg={theme().text.muted} wrapMode="none">{metricsLine(provider)}</text>
                   </box>

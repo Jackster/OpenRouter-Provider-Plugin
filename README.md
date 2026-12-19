@@ -6,7 +6,7 @@ An OpenCode terminal and Desktop plugin that lists the upstream providers for th
 
 ## Features
 
-- Native terminal sidebar and Desktop surfaces (side panel, composer pill dialog, and modal dialog) show input, output, cache-read, and effective prices per million tokens.
+- Native terminal sidebar and Desktop surfaces (side panel, composer pill dialog, and modal dialog) show input, output, cache-read, and effective prices per million tokens, plus each provider's cache hit rate.
 - Effective price combines each provider's real cache hit rate with the model's typical input/output token mix from OpenRouter's public stats. It is cached in memory for 10 minutes per model, and the Refresh button in the panel or dialog clears the cache and refetches.
 - Rolling 30-minute throughput, latency, and uptime when OpenRouter supplies them; one-day uptime is used as a labelled fallback.
 - Click a provider to force subsequent requests for that model to use it.
@@ -74,9 +74,9 @@ The package exports `./server`, `./tui` (TypeScript source at `src/tui.tsx`), an
 
 The plugin reads the model currently selected in the prompt, including in new sessions. Before a new session's first message (when the host cannot name a model yet), it falls back to your most recently used OpenRouter model, which is what the new session will send with. Provider selection affects subsequent requests, including retries and continuation turns for that model.
 
-Input, output, cache-read, and effective prices are shown separately in **USD per million tokens**. Effective price is `(R * effectiveInputPrice + effectiveOutputPrice) / (R + 1)`; effectiveInputPrice already includes the provider's cache hit rate, and `R` is the model's typical input:output token ratio (10:1 when OpenRouter activity data is unavailable). Throughput is tokens per second; latency is time to first token. Missing prices display as `—`, never as zero; unavailable metrics are omitted to reduce clutter. Region and service-tier endpoints are grouped under their routable provider slug; a `+N` suffix indicates additional variants.
+Input, output, cache-read, and effective prices are shown separately in **USD per million tokens**. Effective price is `(R * effectiveInputPrice + effectiveOutputPrice) / (R + 1)`; effectiveInputPrice already includes the provider's cache hit rate, and `R` is the model's typical input:output token ratio (10:1 when OpenRouter activity data is unavailable). Cache hit rate is the provider's recent cache hit share for this model. Throughput is tokens per second; latency is time to first token. Missing prices display as `—`, never as zero; unavailable metrics are omitted to reduce clutter. Region and service-tier endpoints are grouped under their routable provider slug; a `+N` suffix indicates additional variants.
 
-Use the **Sort** control in the terminal sidebar, `/openrouter` picker, or Desktop panel to order providers by name, input/output/cache-read/effective price, latency, or throughput, and the **Reverse** toggle to flip the direction (default: cheapest price, lowest latency, highest throughput first). In the provider list, the cheapest available price in each price column (including effective price) is **green** and the most expensive is **red**. Tied extremes are not highlighted; missing values remain unhighlighted and sort last.
+Use the **Sort** control in the terminal sidebar, `/openrouter` picker, or Desktop panel to order providers by name, input/output/cache-read/effective price, cache hit rate, latency, or throughput, and the **Reverse** toggle to flip the direction (default: cheapest price, highest cache hit rate, lowest latency, highest throughput first). In the provider list, the cheapest available price in each price column (including effective price) and the highest cache hit rate are **green**; the most expensive price and the lowest cache hit rate are **red**. Tied extremes are not highlighted; missing values remain unhighlighted and sort last.
 
 ## Credentials and privacy
 

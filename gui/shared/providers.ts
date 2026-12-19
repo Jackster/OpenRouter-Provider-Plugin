@@ -6,19 +6,21 @@ export type ProviderSort =
   | "output"
   | "cache"
   | "effective"
+  | "hit"
   | "latency"
   | "throughput"
 
 export type PriceKey = "promptPrice" | "completionPrice" | "cacheReadPrice"
-export type StatKey = PriceKey | "effectivePrice"
+export type StatKey = PriceKey | "effectivePrice" | "cacheHitRate"
 export type PriceExtreme = "cheapest" | "most-expensive" | undefined
 
 export const providerSortOptions: ReadonlyArray<{ value: ProviderSort; label: string }> = [
   { value: "name", label: "Provider name" },
+  { value: "effective", label: "Effective price" },
   { value: "input", label: "Input price" },
   { value: "output", label: "Output price" },
   { value: "cache", label: "Cache read price" },
-  { value: "effective", label: "Effective price" },
+  { value: "hit", label: "Cache hit rate" },
   { value: "latency", label: "Latency" },
   { value: "throughput", label: "Throughput" },
 ]
@@ -38,13 +40,15 @@ function numeric(value: string | number | null | undefined): number | undefined 
   return Number.isFinite(result) ? result : undefined
 }
 
-// Default direction per field: cheapest prices, lowest latency, highest
-// throughput first. `reverse` flips it; missing values always sort last.
+// Default direction per field: cheapest prices, highest cache hit rate,
+// lowest latency, highest throughput first. `reverse` flips it; missing
+// values always sort last.
 const sortKey: Record<Exclude<ProviderSort, "name">, { key: keyof ProviderInfo; direction: 1 | -1 }> = {
   input: { key: "promptPrice", direction: 1 },
   output: { key: "completionPrice", direction: 1 },
   cache: { key: "cacheReadPrice", direction: 1 },
   effective: { key: "effectivePrice", direction: 1 },
+  hit: { key: "cacheHitRate", direction: -1 },
   latency: { key: "latency", direction: 1 },
   throughput: { key: "throughput", direction: -1 },
 }
@@ -69,7 +73,7 @@ export function sortProviders(providers: ProviderInfo[], sort: ProviderSort, rev
 export type PriceExtremes = Record<StatKey, { min?: number; max?: number }>
 
 export function priceExtremes(providers: ProviderInfo[]): PriceExtremes {
-  const result: PriceExtremes = { promptPrice: {}, completionPrice: {}, cacheReadPrice: {}, effectivePrice: {} }
+  const result: PriceExtremes = { promptPrice: {}, completionPrice: {}, cacheReadPrice: {}, effectivePrice: {}, cacheHitRate: {} }
   for (const key of Object.keys(result) as StatKey[]) {
     const values = providers.map((provider) => numeric(provider[key])).filter((value): value is number => value !== undefined)
     if (values.length === 0) continue
@@ -78,11 +82,16 @@ export function priceExtremes(providers: ProviderInfo[]): PriceExtremes {
   return result
 }
 
-export function priceExtreme(provider: ProviderInfo, key: StatKey, extremes: PriceExtremes): PriceExtreme {
+export function priceExtreme(
+  provider: ProviderInfo,
+  key: StatKey,
+  extremes: PriceExtremes,
+  higherIsBetter = false,
+): PriceExtreme {
   const value = numeric(provider[key])
   const { min, max } = extremes[key]
   if (value === undefined || min === undefined || max === undefined || min === max) return undefined
-  if (value === min) return "cheapest"
-  if (value === max) return "most-expensive"
+  if (value === min) return higherIsBetter ? "most-expensive" : "cheapest"
+  if (value === max) return higherIsBetter ? "cheapest" : "most-expensive"
   return undefined
 }

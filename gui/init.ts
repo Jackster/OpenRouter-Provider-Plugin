@@ -1,6 +1,6 @@
 import plugin from "@opencode/plugin"
 import ui from "@opencode/ui"
-import { formatEffectivePrice, formatPrice, metricsLine } from "./shared/format.ts"
+import { formatCacheHitRate, formatEffectivePrice, formatPrice, metricsLine } from "./shared/format.ts"
 import { isOpenRouterModel, normalizeModelID, shortModelID } from "./shared/model.ts"
 import { priceExtreme, priceExtremes, providerSortOptions, sortProviders } from "./shared/providers.ts"
 import type { PriceExtreme, PriceKey, ProviderSort } from "./shared/providers.ts"
@@ -258,15 +258,23 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
             ...(provider.variantCount > 1 ? [ui.badge({ text: `+${provider.variantCount - 1}` })] : []),
           ]),
           ui.row({ gap: 16, w: "full" }, [
-            priceCell("Input /M", provider, "promptPrice", extremes),
-            priceCell("Output /M", provider, "completionPrice", extremes),
-            priceCell("Cache read /M", provider, "cacheReadPrice", extremes),
             ui.col({ gap: 1 }, [
               ui.text("Effective /M", { size: 10, color: "text-weak" }),
               ui.text(formatEffectivePrice(provider.effectivePrice), {
                 size: 12,
                 tabular: true,
                 ...extremeStyle(priceExtreme(provider, "effectivePrice", extremes)),
+              }),
+            ]),
+            priceCell("Input /M", provider, "promptPrice", extremes),
+            priceCell("Output /M", provider, "completionPrice", extremes),
+            priceCell("Cache read /M", provider, "cacheReadPrice", extremes),
+            ui.col({ gap: 1 }, [
+              ui.text("Cache hit rate", { size: 10, color: "text-weak" }),
+              ui.text(formatCacheHitRate(provider.cacheHitRate), {
+                size: 12,
+                tabular: true,
+                ...extremeStyle(priceExtreme(provider, "cacheHitRate", extremes, true)),
               }),
             ]),
           ]),

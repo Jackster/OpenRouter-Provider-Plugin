@@ -51,6 +51,15 @@ export function effectiveLine(provider: ProviderInfo): string {
   return `Effective ${formatEffectivePrice(provider.effectivePrice)} /M`
 }
 
+/** Cache hit rate arrives as a 0..1 fraction. */
+export function formatCacheHitRate(value?: number): string {
+  if (!finite(value) || value < 0) return "—"
+  const percent = value * 100
+  if (percent === 100) return "100%"
+  if (percent === 0) return "0%"
+  return `${percent.toFixed(1)}%`
+}
+
 export function metricsLine(provider: ProviderInfo): string {
   const uptime = provider.uptime30m ?? provider.uptime1d
   const window = provider.uptime30m == null && provider.uptime1d != null ? " 1d" : ""

@@ -133,7 +133,7 @@ try {
   assert.doesNotMatch(picker.options[3].description, /t\/s/)
   dialogChoice = { changeSort: true }
   await command.run()
-  assert.match(picker.options[0].title, /Sort: Input price/)
+  assert.match(picker.options[0].title, /Sort: Effective price/)
   dialogChoice = { toggleReverse: true }
   await command.run()
   assert.match(picker.options[1].title, /Reverse sorting: on/)
@@ -152,6 +152,8 @@ try {
       assert.match(frame, /^ {2}Cache read \$0\.125 \/M/m)
       assert.match(frame, /^ {2}Effective \$0\.50 \/M/m)
       assert.match(frame, /^ {2}Effective \$1\.88 \/M/m)
+      assert.match(frame, /^ {2}Cache hit rate 0%\s*$/m)
+      assert.match(frame, /^ {2}Cache hit rate 50\.0%\s*$/m)
       assert.match(frame, /^ {2}99\.9% up 1d\s*$/m)
       assert.doesNotMatch(frame, /— · —/)
       console.log(`\n--- Sidebar at ${width} columns ---\n${frame}`)
@@ -162,13 +164,13 @@ try {
         assert.ok(sortY >= 0)
         await terminal.mockMouse.click(initialRows[sortY].indexOf("Sort:"), sortY)
         await terminal.flush()
-        assert.match(terminal.captureCharFrame(), /Sort: Input price/)
+        assert.match(terminal.captureCharFrame(), /Sort: Effective price/)
         const reverseX = initialRows[sortY].indexOf("Reverse")
         assert.ok(reverseX >= 0)
         await terminal.mockMouse.click(reverseX, sortY)
         await terminal.flush()
         const sorted = terminal.captureCharFrame()
-        assert.match(sorted, /Sort: Input price/)
+        assert.match(sorted, /Sort: Effective price/)
         assert.ok(sorted.indexOf("Other Provider") < sorted.indexOf("Liquid"))
 
         const rows = sorted.split("\n")

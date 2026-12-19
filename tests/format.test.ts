@@ -1,6 +1,16 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { cacheLine, formatLatency, formatPrice, formatThroughput, formatUptime, metricsLine, priceLine } from "../src/format.ts"
+import {
+  cacheLine,
+  formatCacheHitRate,
+  formatEffectivePrice,
+  formatLatency,
+  formatPrice,
+  formatThroughput,
+  formatUptime,
+  metricsLine,
+  priceLine,
+} from "../src/format.ts"
 
 test("formats prices per million tokens", () => {
   assert.equal(formatPrice("0.00000125"), "$1.25")
@@ -18,6 +28,15 @@ test("labels input, output, and cache-read prices", () => {
   }
   assert.equal(priceLine(provider), "In $1.00 · Out $2.00 /M")
   assert.equal(cacheLine(provider), "Cache read $0.10 /M")
+})
+
+test("formats effective price per million and cache hit rate fractions", () => {
+  assert.equal(formatEffectivePrice(1.5), "$1.50")
+  assert.equal(formatEffectivePrice(undefined), "—")
+  assert.equal(formatCacheHitRate(0.957), "95.7%")
+  assert.equal(formatCacheHitRate(1), "100%")
+  assert.equal(formatCacheHitRate(0), "0%")
+  assert.equal(formatCacheHitRate(undefined), "—")
 })
 
 test("formats missing metrics distinctly from zero", () => {
