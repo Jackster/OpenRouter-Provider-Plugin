@@ -161,6 +161,7 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
   }
 
   return (
+    <Show when={modelID()}>
     <box flexDirection="column" paddingTop={1} width="100%">
       <box flexDirection="row" gap={1} onMouseDown={() => setOpen((value) => !value)}>
         <text fg={theme().text.base}>{open() ? "▼" : "▶"}</text>
@@ -174,7 +175,7 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
         >↻</text>
       </box>
       <Show when={open()}>
-        <Show when={modelID()} fallback={<text fg={theme().text.muted}>Select an OpenRouter model.</text>}>
+        <Show when={modelID()}>
           <text fg={theme().text.muted} wrapMode="none">{shortModelID(modelID())}</text>
           <box flexDirection="row" gap={1} onMouseDown={() => setSort((value) => nextProviderSort(value))}>
             <text fg={theme().text.muted}>Sort:</text>
@@ -228,6 +229,7 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
         </Show>
       </Show>
     </box>
+    </Show>
   )
 }
 
