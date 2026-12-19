@@ -62,7 +62,7 @@ For a manual local installation, add a `file://` URL to the `plugins` array in y
 }
 ```
 
-The package exports `./server`, `./tui` (TypeScript source at `src/tui.tsx`), and `./gui-experimental` (TypeScript source at `src/gui.tsx`). OpenCode finds these from the same plugin entry and loads the TypeScript parts directly, with no build step. Restart the terminal after installation or an upgrade. In Desktop, open **Settings > Extensions > Plugins**, ensure the plugin is enabled, and click **Reload** after upgrading.
+The package exports `./server`, `./tui` (TypeScript source at `src/tui.tsx`), and `./gui-experimental` (at `gui/plugin.toml`). OpenCode finds these from the same plugin entry and loads the TypeScript parts directly, with no build step. Restart the terminal after installation or an upgrade. In Desktop, open **Settings > Extensions > Plugins**, ensure the plugin is enabled, and click **Reload** after upgrading.
 
 ## Use
 
