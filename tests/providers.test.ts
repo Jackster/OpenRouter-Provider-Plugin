@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { nextProviderSort, priceExtreme, priceExtremes, sortProviders } from "../src/providers.ts"
+import { nextProviderSort, priceExtreme, priceExtremes, providerSortLabel, sortProviders } from "../src/providers.ts"
 import type { ProviderSort } from "../src/providers.ts"
 import type { ProviderInfo } from "../src/types.ts"
 
@@ -18,28 +18,34 @@ const providers = [
   provider("C", { promptPrice: "3", completionPrice: "6", cacheReadPrice: "0.1", latency: 200, throughput: 20 }),
 ]
 
-const names = (sort: ProviderSort) => sortProviders(providers, sort).map((item) => item.name)
+const names = (sort: ProviderSort, reverse = false) => sortProviders(providers, sort, reverse).map((item) => item.name)
 
-test("sorts by every price and performance option without mutating the normal list", () => {
+test("sorts by every field in its default direction without mutating the normal list", () => {
   const original = providers.map((item) => item.name)
   assert.deepEqual(names("name"), ["A", "B", "C"])
-  assert.deepEqual(names("input-asc"), ["A", "B", "C"])
-  assert.deepEqual(names("input-desc"), ["C", "B", "A"])
-  assert.deepEqual(names("output-asc"), ["B", "C", "A"])
-  assert.deepEqual(names("output-desc"), ["A", "C", "B"])
-  assert.deepEqual(names("cache-asc"), ["C", "B", "A"])
-  assert.deepEqual(names("cache-desc"), ["B", "C", "A"])
-  assert.deepEqual(names("latency-asc"), ["B", "C", "A"])
-  assert.deepEqual(names("throughput-desc"), ["B", "C", "A"])
+  assert.deepEqual(names("input"), ["A", "B", "C"])
+  assert.deepEqual(names("output"), ["B", "C", "A"])
+  assert.deepEqual(names("cache"), ["C", "B", "A"])
+  assert.deepEqual(names("latency"), ["B", "C", "A"])
+  assert.deepEqual(names("throughput"), ["B", "C", "A"])
   assert.deepEqual(providers.map((item) => item.name), original)
+})
+
+test("reverses every field direction", () => {
+  assert.deepEqual(names("name", true), ["C", "B", "A"])
+  assert.deepEqual(names("input", true), ["C", "B", "A"])
+  assert.deepEqual(names("output", true), ["A", "C", "B"])
+  assert.deepEqual(names("cache", true), ["B", "C", "A"])
+  assert.deepEqual(names("latency", true), ["A", "C", "B"])
+  assert.deepEqual(names("throughput", true), ["A", "C", "B"])
 })
 
 test("keeps missing values last in both sort directions", () => {
   const items = [provider("Missing"), ...providers]
-  assert.equal(sortProviders(items, "input-asc").at(-1)?.name, "Missing")
-  assert.equal(sortProviders(items, "input-desc").at(-1)?.name, "Missing")
-  assert.equal(sortProviders(items, "latency-asc").at(-1)?.name, "Missing")
-  assert.equal(sortProviders(items, "throughput-desc").at(-1)?.name, "Missing")
+  for (const sort of ["input", "output", "cache", "latency", "throughput"] as const) {
+    assert.equal(sortProviders(items, sort, false).at(-1)?.name, "Missing")
+    assert.equal(sortProviders(items, sort, true).at(-1)?.name, "Missing")
+  }
 })
 
 test("marks cheapest and most expensive prices independently", () => {
@@ -62,9 +68,10 @@ test("does not highlight equal or unavailable prices", () => {
   assert.equal(priceExtreme(items[0], "cacheReadPrice", extremes), undefined)
 })
 
-test("cycles through all sorting options and back to provider name", () => {
+test("cycles through all sorting fields and back to provider name", () => {
   let sort: ProviderSort = "name"
-  for (let index = 0; index < 8; index++) sort = nextProviderSort(sort)
-  assert.equal(sort, "throughput-desc")
+  for (let index = 0; index < 5; index++) sort = nextProviderSort(sort)
+  assert.equal(sort, "throughput")
   assert.equal(nextProviderSort(sort), "name")
+  assert.equal(providerSortLabel("input"), "Input price")
 })

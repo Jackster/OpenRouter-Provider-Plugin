@@ -50,6 +50,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
   let providers: ProviderInfo[] = []
   let selected: string | null = null
   let sort: ProviderSort = "name"
+  let reverse = false
   let loading = false
   let saving = false
   let error = ""
@@ -273,7 +274,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
         wrap: true,
       })
     }
-    const sorted = sortProviders(providers, sort)
+    const sorted = sortProviders(providers, sort, reverse)
     const extremes = priceExtremes(providers)
     const automatic = ui.frame(
       {
@@ -301,12 +302,12 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
       ],
     )
     const list = ui.virtualList({
-      key: `providers:${sort}`,
+      key: `providers:${sort}:${reverse}`,
       w: "full",
       grow: 1,
       count: sorted.length,
       estimatedRowHeight: 92,
-      version: `${dataModelID}:${sort}:${selected ?? ""}:${providers.map((p) => p.slug).join(",")}:${changed.Version()}`,
+      version: `${dataModelID}:${sort}:${reverse}:${selected ?? ""}:${providers.map((p) => p.slug).join(",")}:${changed.Version()}`,
       gap: 8,
       renderRow: (index: number) => providerRow(view, sorted[index], extremes, surface),
       rowKey: (index: number) => sorted[index]?.slug ?? String(index),
@@ -384,6 +385,15 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
         options: providerSortOptions.map((option) => ({ value: option.value, label: option.label })),
         onChange: view.Handler((event) => {
           sort = (event.value ?? "name") as ProviderSort
+          changed.Fire()
+        }),
+      }),
+      ui.checkbox({
+        key: "reverse",
+        text: "Reverse sorting",
+        checked: reverse,
+        onChange: view.Handler((event) => {
+          reverse = Boolean(event.checked)
           changed.Fire()
         }),
       }),

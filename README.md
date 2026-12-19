@@ -75,7 +75,7 @@ The plugin reads the model currently selected in the prompt, including in new se
 
 Input, output, and cache-read prices are shown separately in **USD per million tokens**. Throughput is tokens per second; latency is time to first token. Missing prices display as `—`, never as zero; unavailable metrics are omitted to reduce clutter. Region and service-tier endpoints are grouped under their routable provider slug; a `+N` suffix indicates additional variants.
 
-Use the **Sort** control in the terminal sidebar, `/openrouter` picker, or Desktop panel to order providers by name, cheapest or most expensive input/output/cache price, lowest latency, or highest throughput. In the provider list, the cheapest available price in each price column is **green** and the most expensive is **red**. Tied extremes are not highlighted; missing values remain unhighlighted and sort last.
+Use the **Sort** control in the terminal sidebar, `/openrouter` picker, or Desktop panel to order providers by name, input/output/cache-read price, latency, or throughput, and the **Reverse** toggle to flip the direction (default: cheapest price, lowest latency, highest throughput first). In the provider list, the cheapest available price in each price column is **green** and the most expensive is **red**. Tied extremes are not highlighted; missing values remain unhighlighted and sort last.
 
 ## Credentials and privacy
 

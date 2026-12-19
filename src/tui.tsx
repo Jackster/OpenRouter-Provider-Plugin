@@ -54,7 +54,7 @@ function choose(ctx: Context, modelID: string, provider?: ProviderInfo): void {
   }
 }
 
-async function openDialog(ctx: Context, sort: ProviderSort = "name", loadedProviders?: ProviderInfo[]): Promise<void> {
+async function openDialog(ctx: Context, sort: ProviderSort = "name", reverse = false, loadedProviders?: ProviderInfo[]): Promise<void> {
   const modelID = currentModel(ctx, currentSessionID(ctx))
   if (!modelID) {
     await ctx.ui.dialog.alert({
@@ -67,7 +67,7 @@ async function openDialog(ctx: Context, sort: ProviderSort = "name", loadedProvi
   try {
     const providers = loadedProviders ?? await fetchProviders(modelID, { apiKey: await openRouterKey(ctx.client, process.env) })
     const selected = getSelection(modelID)?.provider
-    type Choice = { provider?: ProviderInfo; changeSort?: boolean }
+    type Choice = { provider?: ProviderInfo; changeSort?: boolean; toggleReverse?: boolean }
     const options = [
       {
         title: `Sort: ${providerSortLabel(sort)}`,
@@ -75,11 +75,16 @@ async function openDialog(ctx: Context, sort: ProviderSort = "name", loadedProvi
         description: "Click to cycle through price, latency, and TPS sorting",
       },
       {
+        title: `Reverse sorting: ${reverse ? "on" : "off"}`,
+        value: { toggleReverse: true } as Choice,
+        description: "Flip the sort direction",
+      },
+      {
         title: `${selected ? "○" : "●"} Automatic routing`,
         value: {} as Choice,
         description: "Let OpenRouter choose and fail over normally",
       },
-      ...sortProviders(providers, sort).map((provider) => ({
+      ...sortProviders(providers, sort, reverse).map((provider) => ({
         title: `${selected === provider.slug ? "●" : "○"} ${provider.name}${provider.variantCount > 1 ? ` (+${provider.variantCount - 1} variants)` : ""}`,
         value: { provider } as Choice,
         description: `In ${formatPrice(provider.promptPrice)} · Out ${formatPrice(provider.completionPrice)} /M · Cache read ${formatPrice(provider.cacheReadPrice)} /M`,
@@ -93,7 +98,8 @@ async function openDialog(ctx: Context, sort: ProviderSort = "name", loadedProvi
     })
     ctx.ui.dialog.set({ size: "xlarge" })
     const choice = await selection
-    if (choice?.changeSort) await openDialog(ctx, nextProviderSort(sort), providers)
+    if (choice?.changeSort) await openDialog(ctx, nextProviderSort(sort), reverse, providers)
+    else if (choice?.toggleReverse) await openDialog(ctx, sort, !reverse, providers)
     else if (choice) choose(ctx, modelID, choice.provider)
   } catch (error) {
     await ctx.ui.dialog.alert({
@@ -109,6 +115,7 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
   const [open, setOpen] = createSignal(true)
   const [providers, setProviders] = createSignal<ProviderInfo[]>([])
   const [sort, setSort] = createSignal<ProviderSort>("name")
+  const [reverse, setReverse] = createSignal(false)
   const [loading, setLoading] = createSignal(false)
   const [error, setError] = createSignal("")
   const [refresh, setRefresh] = createSignal(0)
@@ -126,7 +133,7 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
     const id = modelID()
     return id ? getSelection(id) : undefined
   })
-  const sortedProviders = createMemo(() => sortProviders(providers(), sort()))
+  const sortedProviders = createMemo(() => sortProviders(providers(), sort(), reverse()))
   const extremes = createMemo(() => priceExtremes(providers()))
 
   createEffect(() => {
@@ -177,9 +184,15 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
       <Show when={open()}>
         <Show when={modelID()}>
           <text fg={theme().text.muted} wrapMode="none">{shortModelID(modelID())}</text>
-          <box flexDirection="row" gap={1} onMouseDown={() => setSort((value) => nextProviderSort(value))}>
-            <text fg={theme().text.muted}>Sort:</text>
-            <text fg={theme().text.action.primary.base}>{providerSortLabel(sort())} ▾</text>
+          <box flexDirection="row" gap={1}>
+            <box flexDirection="row" gap={1} onMouseDown={() => setSort((value) => nextProviderSort(value))}>
+              <text fg={theme().text.muted}>Sort:</text>
+              <text fg={theme().text.action.primary.base}>{providerSortLabel(sort())} ▾</text>
+            </box>
+            <text
+              fg={reverse() ? theme().text.action.primary.base : theme().text.muted}
+              onMouseDown={() => setReverse((value) => !value)}
+            >⇅ Reverse</text>
           </box>
           <box flexDirection="column" onMouseDown={() => select()}>
             <text fg={selected() ? theme().text.base : theme().text.feedback.success.base}>{selected() ? "○" : "●"} Automatic routing</text>
