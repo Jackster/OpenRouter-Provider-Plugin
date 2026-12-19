@@ -330,6 +330,20 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
         ui.text("Provider routing", { size: 14, weight: "semibold" }),
         ui.text(modelID ? shortModelID(modelID, 70) : "No OpenRouter model selected", { size: 11, color: "text-weak", wrap: true }),
       ]),
+      ...(surface === "dialog"
+        ? [
+            ui.button({
+              text: "Open side panel",
+              icon: "providers",
+              size: "small",
+              variant: "outline",
+              onPress: view.Handler(() => {
+                Layout.OpenPanel("providers")
+                Dialog.Close()
+              }),
+            }),
+          ]
+        : []),
       ui.iconButton({
         icon: "refresh",
         label: "Refresh OpenRouter providers",
@@ -378,6 +392,11 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
       ...(currentModelID() ? [sortRow(view)] : []),
       listBody(view, surface),
     ])
+    if (surface === "dialog") {
+      return ui.frame({ direction: "col", w: "full", h: "full", fill: "bg-base" }, [
+        ui.col({ pad: 16, gap: 10, w: "full", h: "full", grow: 1 }, [body]),
+      ])
+    }
     return ui.col({ pad: 12, gap: 10, w: "full", h: "full", grow: 1, fill: "bg-base" }, [body])
   }
 
@@ -429,6 +448,18 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
     },
   })
 
+  ctx.AddCommand({
+    id: "open-dialog",
+    title: "OpenRouter: Select upstream provider (dialog)",
+    description: "Compare live providers in a modal picker and pin one without fallbacks",
+    group: "Provider",
+    slash: { name: "openrouter-dialog" },
+    run: () => {
+      void load()
+      Dialog.Open("providers-dialog")
+    },
+  })
+
   ctx.AddPanel({
     id: "providers",
     title: "OpenRouter",
@@ -442,4 +473,11 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
       ),
   })
 
+  ctx.AddDialog({
+    id: "providers-dialog",
+    title: "OpenRouter providers",
+    size: "large",
+    render: (view) =>
+      view.Memo("providers-dialog", versionKey("dialog"), () => surfaceNode(view, "dialog")),
+  })
 })
