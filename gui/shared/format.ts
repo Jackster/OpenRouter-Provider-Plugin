@@ -41,6 +41,16 @@ export function cacheLine(provider: ProviderInfo): string {
   return `Cache read ${formatPrice(provider.cacheReadPrice)} /M`
 }
 
+/** Effective price is already USD per million tokens, unlike the per-token list prices. */
+export function formatEffectivePrice(value?: number): string {
+  if (!finite(value) || value < 0) return "—"
+  return formatPrice(String(value / 1_000_000))
+}
+
+export function effectiveLine(provider: ProviderInfo): string {
+  return `Effective ${formatEffectivePrice(provider.effectivePrice)} /M`
+}
+
 export function metricsLine(provider: ProviderInfo): string {
   const uptime = provider.uptime30m ?? provider.uptime1d
   const window = provider.uptime30m == null && provider.uptime1d != null ? " 1d" : ""

@@ -17,18 +17,32 @@ await writeFile(statePath, JSON.stringify({ version: 1, selections: {}, sessions
   "session-test": { providerID: "openrouter", modelID: "liquid/lfm-2.5-2.6b:free", updatedAt: Date.now() },
 } }))
 
-globalThis.fetch = async () => new Response(JSON.stringify({ data: { endpoints: [
-  {
-    name: "Liquid | LFM", provider_name: "Liquid", tag: "liquid", status: 0,
-    pricing: { prompt: "0", completion: "0", input_cache_read: "0" },
-    uptime_last_30m: 99.95, latency_last_30m: 0.25, throughput_last_30m: 12.34,
-  },
-  {
-    name: "Other | LFM", provider_name: "Other Provider", tag: "other/default", status: 0,
-    pricing: { prompt: "0.00000125", completion: "0.0000025", input_cache_read: "0.000000125" },
-    uptime_last_30m: null, uptime_last_1d: 99.9, latency_last_30m: null, throughput_last_30m: null,
-  },
-] } }), { status: 200, headers: { "content-type": "application/json" } })
+globalThis.fetch = async (input) => {
+  const url = String(input)
+  if (url.includes("/effective-pricing")) {
+    return new Response(JSON.stringify({ data: { providerSummaries: [
+      { providerSlug: "liquid", effectiveInputPrice: 0, effectiveOutputPrice: 1, cacheHitRate: 0, totalTokens: 100 },
+      { providerSlug: "other", effectiveInputPrice: 1.25, effectiveOutputPrice: 2.5, cacheHitRate: 0.5, totalTokens: 50 },
+    ] } }), { status: 200, headers: { "content-type": "application/json" } })
+  }
+  if (url.includes("/model-activity")) {
+    return new Response(JSON.stringify({ data: { analytics: [{ total_prompt_tokens: 100, total_completion_tokens: 100 }] } }), {
+      status: 200, headers: { "content-type": "application/json" },
+    })
+  }
+  return new Response(JSON.stringify({ data: { endpoints: [
+    {
+      name: "Liquid | LFM", provider_name: "Liquid", tag: "liquid", status: 0,
+      pricing: { prompt: "0", completion: "0", input_cache_read: "0" },
+      uptime_last_30m: 99.95, latency_last_30m: 0.25, throughput_last_30m: 12.34,
+    },
+    {
+      name: "Other | LFM", provider_name: "Other Provider", tag: "other/default", status: 0,
+      pricing: { prompt: "0.00000125", completion: "0.0000025", input_cache_read: "0.000000125" },
+      uptime_last_30m: null, uptime_last_1d: 99.9, latency_last_30m: null, throughput_last_30m: null,
+    },
+  ] } }), { status: 200, headers: { "content-type": "application/json" } })
+}
 
 let currentModel = { providerID: "openrouter", modelID: "liquid/lfm-2.5-2.6b:free" }
 let slot
@@ -136,6 +150,8 @@ try {
       assert.match(frame, /12 t\/s · 250ms · 100\.0% up/)
       assert.match(frame, /^ {2}In \$1\.25 · Out \$2\.50 \/M/m)
       assert.match(frame, /^ {2}Cache read \$0\.125 \/M/m)
+      assert.match(frame, /^ {2}Effective \$0\.50 \/M/m)
+      assert.match(frame, /^ {2}Effective \$1\.88 \/M/m)
       assert.match(frame, /^ {2}99\.9% up 1d\s*$/m)
       assert.doesNotMatch(frame, /— · —/)
       console.log(`\n--- Sidebar at ${width} columns ---\n${frame}`)

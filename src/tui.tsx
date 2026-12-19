@@ -3,11 +3,11 @@ import type { Plugin } from "@opencode/plugin/tui"
 import type { Context } from "@opencode/plugin/tui/context"
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js"
 import { openRouterKey } from "./credentials.ts"
-import { formatPrice, metricsLine } from "./format.ts"
+import { formatEffectivePrice, formatPrice, metricsLine } from "./format.ts"
 import { isOpenRouterModel, normalizeModelID, shortModelID } from "./model.ts"
 import { fetchProviders } from "./openrouter.ts"
 import { nextProviderSort, priceExtreme, priceExtremes, providerSortLabel, sortProviders } from "./providers.ts"
-import type { PriceKey, ProviderSort } from "./providers.ts"
+import type { ProviderSort, StatKey } from "./providers.ts"
 import { clearProvider, getSelection, mostRecentOpenRouterModel, readState, selectProvider } from "./state.ts"
 import type { ProviderInfo } from "./types.ts"
 
@@ -122,6 +122,7 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
   const [selectionVersion, setSelectionVersion] = createSignal(0)
   const [updatedAt, setUpdatedAt] = createSignal<number>()
   let request = 0
+  let forceRefresh = false
 
   const modelID = createMemo(() => {
     refresh()
@@ -144,7 +145,9 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
     setUpdatedAt(undefined)
     if (!id) return
     setLoading(true)
-    void openRouterKey(ctx.client, process.env).then((apiKey) => fetchProviders(id, { apiKey })).then((result) => {
+    const refreshPricing = forceRefresh
+    forceRefresh = false
+    void openRouterKey(ctx.client, process.env).then((apiKey) => fetchProviders(id, { apiKey, refreshPricing })).then((result) => {
       if (generation !== request) return
       setProviders(result)
       setUpdatedAt(Date.now())
@@ -177,6 +180,7 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
           fg={theme().text.muted}
           onMouseDown={(event) => {
             event.stopPropagation()
+            forceRefresh = true
             setRefresh((value) => value + 1)
           }}
         >↻</text>
@@ -208,7 +212,7 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
           <For each={sortedProviders()}>
             {(provider) => {
               const active = () => selected()?.provider === provider.slug
-              const color = (key: PriceKey) => {
+              const color = (key: StatKey) => {
                 const extreme = priceExtreme(provider, key, extremes())
                 return extreme === "cheapest" ? theme().text.feedback.success.base : extreme === "most-expensive" ? theme().text.feedback.error.base : theme().text.base
               }
@@ -228,6 +232,11 @@ function ProviderPanel(props: { ctx: Context; sessionID: string; refreshInterval
                     <box flexDirection="row">
                       <text fg={theme().text.base}>Cache read </text>
                       <text fg={color("cacheReadPrice")}>{formatPrice(provider.cacheReadPrice)}</text>
+                      <text fg={theme().text.base}> /M</text>
+                    </box>
+                    <box flexDirection="row">
+                      <text fg={theme().text.base}>Effective </text>
+                      <text fg={color("effectivePrice")}>{formatEffectivePrice(provider.effectivePrice)}</text>
                       <text fg={theme().text.base}> /M</text>
                     </box>
                     <text fg={theme().text.muted} wrapMode="none">{metricsLine(provider)}</text>

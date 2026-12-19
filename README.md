@@ -6,7 +6,8 @@ An OpenCode terminal and Desktop plugin that lists the upstream providers for th
 
 ## Features
 
-- Native terminal sidebar and Desktop surfaces (side panel, composer pill popover, and modal dialog) show input, output, and cache-read prices per million tokens.
+- Native terminal sidebar and Desktop surfaces (side panel, composer pill dialog, and modal dialog) show input, output, cache-read, and effective prices per million tokens.
+- Effective price combines each provider's real cache hit rate with the model's typical input/output token mix from OpenRouter's public stats. It is cached in memory for 10 minutes per model, and the Refresh button in the panel or dialog clears the cache and refetches.
 - Rolling 30-minute throughput, latency, and uptime when OpenRouter supplies them; one-day uptime is used as a labelled fallback.
 - Click a provider to force subsequent requests for that model to use it.
 - Hard routing uses `provider.order` and `provider.only` with `allow_fallbacks: false`; OpenRouter cannot silently fail over to another provider.
@@ -73,13 +74,13 @@ The package exports `./server`, `./tui` (TypeScript source at `src/tui.tsx`), an
 
 The plugin reads the model currently selected in the prompt, including in new sessions. Before a new session's first message (when the host cannot name a model yet), it falls back to your most recently used OpenRouter model, which is what the new session will send with. Provider selection affects subsequent requests, including retries and continuation turns for that model.
 
-Input, output, and cache-read prices are shown separately in **USD per million tokens**. Throughput is tokens per second; latency is time to first token. Missing prices display as `—`, never as zero; unavailable metrics are omitted to reduce clutter. Region and service-tier endpoints are grouped under their routable provider slug; a `+N` suffix indicates additional variants.
+Input, output, cache-read, and effective prices are shown separately in **USD per million tokens**. Effective price is `(R * effectiveInputPrice + effectiveOutputPrice) / (R + 1)`; effectiveInputPrice already includes the provider's cache hit rate, and `R` is the model's typical input:output token ratio (10:1 when OpenRouter activity data is unavailable). Throughput is tokens per second; latency is time to first token. Missing prices display as `—`, never as zero; unavailable metrics are omitted to reduce clutter. Region and service-tier endpoints are grouped under their routable provider slug; a `+N` suffix indicates additional variants.
 
-Use the **Sort** control in the terminal sidebar, `/openrouter` picker, or Desktop panel to order providers by name, input/output/cache-read price, latency, or throughput, and the **Reverse** toggle to flip the direction (default: cheapest price, lowest latency, highest throughput first). In the provider list, the cheapest available price in each price column is **green** and the most expensive is **red**. Tied extremes are not highlighted; missing values remain unhighlighted and sort last.
+Use the **Sort** control in the terminal sidebar, `/openrouter` picker, or Desktop panel to order providers by name, input/output/cache-read/effective price, latency, or throughput, and the **Reverse** toggle to flip the direction (default: cheapest price, lowest latency, highest throughput first). In the provider list, the cheapest available price in each price column (including effective price) is **green** and the most expensive is **red**. Tied extremes are not highlighted; missing values remain unhighlighted and sort last.
 
 ## Credentials and privacy
 
-Pricing and uptime are available from OpenRouter's public endpoints API. OpenRouter currently requires an API key for throughput and latency. The plugin uses the active OpenRouter credential loaded by OpenCode (or `OPENROUTER_API_KEY` in the terminal) only as the Authorization header for the endpoints request. Desktop passes the key transiently to its server RPC for the same lookup. It never writes the key to its state file or displays it.
+OpenRouter's public endpoints API provides pricing, uptime, throughput, and latency. OpenRouter currently requires an API key for throughput and latency. Effective pricing and typical token-mix data come from OpenRouter's public (unauthenticated) model stats endpoints, and the plugin sends no credential to them. The plugin uses the active OpenRouter credential loaded by OpenCode (or `OPENROUTER_API_KEY` in the terminal) only as the Authorization header for the endpoints request. Desktop passes the key transiently to its server RPC for the same lookup. It never writes the key to its state file or displays it.
 
 Only model IDs, provider selections, and recent session model mappings are stored in `openrouter-provider.json` under OpenCode's configuration directory.
 

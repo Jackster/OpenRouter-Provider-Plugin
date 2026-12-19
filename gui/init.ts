@@ -1,9 +1,9 @@
 import plugin from "@opencode/plugin"
 import ui from "@opencode/ui"
-import { formatPrice, metricsLine } from "./shared/format.ts"
+import { formatEffectivePrice, formatPrice, metricsLine } from "./shared/format.ts"
 import { isOpenRouterModel, normalizeModelID, shortModelID } from "./shared/model.ts"
 import { priceExtreme, priceExtremes, providerSortOptions, sortProviders } from "./shared/providers.ts"
-import type { PriceKey, ProviderSort } from "./shared/providers.ts"
+import type { PriceExtreme, PriceKey, ProviderSort } from "./shared/providers.ts"
 import type { ProviderInfo } from "./shared/types.ts"
 
 const RPC_ID = "opencode-openrouter-provider"
@@ -120,7 +120,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
     return (body && typeof body === "object" && "output" in body ? body.output : body) as T
   }
 
-  async function load(): Promise<void> {
+  async function load(force = false): Promise<void> {
     const state = composerState()
     const attempt = ++generation
 
@@ -159,6 +159,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
       const result = await rpc<ProvidersResult>("providers", {
         ...(requestID ? { modelID: requestID } : {}),
         ...(apiKey ? { apiKey } : {}),
+        ...(force ? { refreshPricing: true } : {}),
       })
       if (attempt !== generation) return
       if (state.kind === "unknown") fallbackModel = result.modelID
@@ -211,6 +212,14 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
     }
   }
 
+  function extremeStyle(extreme: PriceExtreme) {
+    return extreme === "cheapest"
+      ? { color: "status-success" as const, weight: "semibold" as const }
+      : extreme === "most-expensive"
+        ? { color: "status-danger" as const, weight: "semibold" as const }
+        : {}
+  }
+
   function priceCell(label: string, provider: ProviderInfo, key: PriceKey, extremes: ReturnType<typeof priceExtremes>): UiNode {
     const extreme = priceExtreme(provider, key, extremes)
     return ui.col({ gap: 1 }, [
@@ -218,11 +227,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
       ui.text(formatPrice(provider[key]), {
         size: 12,
         tabular: true,
-        ...(extreme === "cheapest"
-          ? { color: "status-success" as const, weight: "semibold" as const }
-          : extreme === "most-expensive"
-            ? { color: "status-danger" as const, weight: "semibold" as const }
-            : {}),
+        ...extremeStyle(extreme),
       }),
     ])
   }
@@ -256,6 +261,14 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
             priceCell("Input /M", provider, "promptPrice", extremes),
             priceCell("Output /M", provider, "completionPrice", extremes),
             priceCell("Cache read /M", provider, "cacheReadPrice", extremes),
+            ui.col({ gap: 1 }, [
+              ui.text("Effective /M", { size: 10, color: "text-weak" }),
+              ui.text(formatEffectivePrice(provider.effectivePrice), {
+                size: 12,
+                tabular: true,
+                ...extremeStyle(priceExtreme(provider, "effectivePrice", extremes)),
+              }),
+            ]),
           ]),
           ...(metrics !== "Metrics unavailable" ? [ui.text(metrics, { size: 11, color: "text-weak", wrap: true })] : []),
         ]),
@@ -355,7 +368,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
         size: "small",
         disabled: !modelID || loading || saving,
         onPress: view.Handler(() => {
-          void load()
+          void load(true)
         }),
       }),
 

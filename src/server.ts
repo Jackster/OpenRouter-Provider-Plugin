@@ -13,8 +13,9 @@ function requiredString(value: unknown, field: string): string {
 const setup: Plugin["setup"] = async (ctx) => {
   await ctx.rpc?.register(OpenRouterRpc, {
     providers: async (value) => {
-      const input = value as { modelID?: unknown; apiKey?: unknown }
+      const input = value as { modelID?: unknown; apiKey?: unknown; refreshPricing?: unknown }
       const apiKey = input.apiKey === undefined ? undefined : requiredString(input.apiKey, "apiKey")
+      const refreshPricing = input.refreshPricing === true
       const modelID = input.modelID === undefined
         // The composer cannot name a model before a new session's first message.
         ? mostRecentOpenRouterModel()
@@ -22,7 +23,7 @@ const setup: Plugin["setup"] = async (ctx) => {
       if (!modelID) return { modelID: null, providers: [], selected: null }
       return {
         modelID,
-        providers: await fetchProviders(modelID, { apiKey }),
+        providers: await fetchProviders(modelID, { apiKey, refreshPricing }),
         selected: getSelection(modelID)?.provider ?? null,
       }
     },

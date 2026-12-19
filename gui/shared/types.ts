@@ -36,6 +36,10 @@ export interface ProviderInfo {
   promptPrice?: string
   completionPrice?: string
   cacheReadPrice?: string
+  /** Blended USD per million tokens at the provider's real cache hit rate and the model's typical input/output mix. */
+  effectivePrice?: number
+  /** Provider cache hit rate (0..1) over OpenRouter's recent traffic, when reported. */
+  cacheHitRate?: number
   uptime30m?: number | null
   uptime1d?: number | null
   latency?: number | null

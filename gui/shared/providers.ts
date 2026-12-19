@@ -5,10 +5,12 @@ export type ProviderSort =
   | "input"
   | "output"
   | "cache"
+  | "effective"
   | "latency"
   | "throughput"
 
 export type PriceKey = "promptPrice" | "completionPrice" | "cacheReadPrice"
+export type StatKey = PriceKey | "effectivePrice"
 export type PriceExtreme = "cheapest" | "most-expensive" | undefined
 
 export const providerSortOptions: ReadonlyArray<{ value: ProviderSort; label: string }> = [
@@ -16,6 +18,7 @@ export const providerSortOptions: ReadonlyArray<{ value: ProviderSort; label: st
   { value: "input", label: "Input price" },
   { value: "output", label: "Output price" },
   { value: "cache", label: "Cache read price" },
+  { value: "effective", label: "Effective price" },
   { value: "latency", label: "Latency" },
   { value: "throughput", label: "Throughput" },
 ]
@@ -41,6 +44,7 @@ const sortKey: Record<Exclude<ProviderSort, "name">, { key: keyof ProviderInfo; 
   input: { key: "promptPrice", direction: 1 },
   output: { key: "completionPrice", direction: 1 },
   cache: { key: "cacheReadPrice", direction: 1 },
+  effective: { key: "effectivePrice", direction: 1 },
   latency: { key: "latency", direction: 1 },
   throughput: { key: "throughput", direction: -1 },
 }
@@ -62,11 +66,11 @@ export function sortProviders(providers: ProviderInfo[], sort: ProviderSort, rev
   })
 }
 
-export type PriceExtremes = Record<PriceKey, { min?: number; max?: number }>
+export type PriceExtremes = Record<StatKey, { min?: number; max?: number }>
 
 export function priceExtremes(providers: ProviderInfo[]): PriceExtremes {
-  const result: PriceExtremes = { promptPrice: {}, completionPrice: {}, cacheReadPrice: {} }
-  for (const key of Object.keys(result) as PriceKey[]) {
+  const result: PriceExtremes = { promptPrice: {}, completionPrice: {}, cacheReadPrice: {}, effectivePrice: {} }
+  for (const key of Object.keys(result) as StatKey[]) {
     const values = providers.map((provider) => numeric(provider[key])).filter((value): value is number => value !== undefined)
     if (values.length === 0) continue
     result[key] = { min: Math.min(...values), max: Math.max(...values) }
@@ -74,7 +78,7 @@ export function priceExtremes(providers: ProviderInfo[]): PriceExtremes {
   return result
 }
 
-export function priceExtreme(provider: ProviderInfo, key: PriceKey, extremes: PriceExtremes): PriceExtreme {
+export function priceExtreme(provider: ProviderInfo, key: StatKey, extremes: PriceExtremes): PriceExtreme {
   const value = numeric(provider[key])
   const { min, max } = extremes[key]
   if (value === undefined || min === undefined || max === undefined || min === max) return undefined

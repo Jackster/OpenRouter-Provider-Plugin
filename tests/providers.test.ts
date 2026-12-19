@@ -31,18 +31,30 @@ test("sorts by every field in its default direction without mutating the normal 
   assert.deepEqual(providers.map((item) => item.name), original)
 })
 
+test("sorts by effective price in both directions", () => {
+  const items = [
+    provider("A", { effectivePrice: 3 }),
+    provider("B", { effectivePrice: 1 }),
+    provider("C", { effectivePrice: 2 }),
+  ]
+  assert.deepEqual(sortProviders(items, "effective").map((item) => item.name), ["B", "C", "A"])
+  assert.deepEqual(sortProviders(items, "effective", true).map((item) => item.name), ["A", "C", "B"])
+  assert.equal(sortProviders([provider("Missing"), ...items], "effective").at(-1)?.name, "Missing")
+})
+
 test("reverses every field direction", () => {
   assert.deepEqual(names("name", true), ["C", "B", "A"])
   assert.deepEqual(names("input", true), ["C", "B", "A"])
   assert.deepEqual(names("output", true), ["A", "C", "B"])
   assert.deepEqual(names("cache", true), ["B", "C", "A"])
+  assert.deepEqual(names("effective", true), ["A", "B", "C"])
   assert.deepEqual(names("latency", true), ["A", "C", "B"])
   assert.deepEqual(names("throughput", true), ["A", "C", "B"])
 })
 
 test("keeps missing values last in both sort directions", () => {
   const items = [provider("Missing"), ...providers]
-  for (const sort of ["input", "output", "cache", "latency", "throughput"] as const) {
+  for (const sort of ["input", "output", "cache", "effective", "latency", "throughput"] as const) {
     assert.equal(sortProviders(items, sort, false).at(-1)?.name, "Missing")
     assert.equal(sortProviders(items, sort, true).at(-1)?.name, "Missing")
   }
@@ -60,6 +72,19 @@ test("marks cheapest and most expensive prices independently", () => {
   assert.equal(priceExtreme(providers[0], "cacheReadPrice", extremes), undefined)
 })
 
+test("marks cheapest and most expensive effective prices", () => {
+  const items = [
+    provider("A", { effectivePrice: 2 }),
+    provider("B", { effectivePrice: 0.5 }),
+    provider("C", { effectivePrice: 1 }),
+  ]
+  const extremes = priceExtremes(items)
+  assert.equal(priceExtreme(items[1], "effectivePrice", extremes), "cheapest")
+  assert.equal(priceExtreme(items[0], "effectivePrice", extremes), "most-expensive")
+  assert.equal(priceExtreme(items[2], "effectivePrice", extremes), undefined)
+  assert.equal(priceExtreme(provider("Missing"), "effectivePrice", extremes), undefined)
+})
+
 test("does not highlight equal or unavailable prices", () => {
   const items = [provider("A", { promptPrice: "1" }), provider("B", { promptPrice: "1" })]
   const extremes = priceExtremes(items)
@@ -70,8 +95,9 @@ test("does not highlight equal or unavailable prices", () => {
 
 test("cycles through all sorting fields and back to provider name", () => {
   let sort: ProviderSort = "name"
-  for (let index = 0; index < 5; index++) sort = nextProviderSort(sort)
+  for (let index = 0; index < 6; index++) sort = nextProviderSort(sort)
   assert.equal(sort, "throughput")
   assert.equal(nextProviderSort(sort), "name")
   assert.equal(providerSortLabel("input"), "Input price")
+  assert.equal(providerSortLabel("effective"), "Effective price")
 })
