@@ -77,21 +77,18 @@ const ctx = {
 }
 
 try {
-  const bundled = process.env.OPENROUTER_TEST_BUNDLE === "1"
-  if (!bundled) {
-    await mkdir(compiled, { recursive: true })
-    const files = await readdir(join(root, "src"))
-    for (const file of files.filter((file) => /\.tsx?$/.test(file))) {
-      const source = await readFile(join(root, "src", file), "utf8")
-      const output = (await transformSolidSource(source, {
-        filename: join(root, "src", file),
-        resolvePath: (specifier) => specifier === "solid-js" ? "solid-js/dist/solid.js" : specifier,
-      }))
-        .replace(/(from\s+["'][^"']+)\.ts(["'])/g, "$1.js$2")
-      await writeFile(join(compiled, file.replace(/\.tsx?$/, ".js")), output)
-    }
+  await mkdir(compiled, { recursive: true })
+  const files = await readdir(join(root, "src"))
+  for (const file of files.filter((file) => /\.tsx?$/.test(file))) {
+    const source = await readFile(join(root, "src", file), "utf8")
+    const output = (await transformSolidSource(source, {
+      filename: join(root, "src", file),
+      resolvePath: (specifier) => specifier === "solid-js" ? "solid-js/dist/solid.js" : specifier,
+    }))
+      .replace(/(from\s+["'][^"']+)\.ts(["'])/g, "$1.js$2")
+    await writeFile(join(compiled, file.replace(/\.tsx?$/, ".js")), output)
   }
-  const entrypoint = bundled ? join(root, "dist", "tui.js") : join(compiled, "tui.js")
+  const entrypoint = join(compiled, "tui.js")
   const plugin = (await import(pathToFileURL(entrypoint).href)).default
   await plugin.setup(ctx)
   assert.equal(layer.mode, "global")

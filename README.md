@@ -62,7 +62,7 @@ For a manual local installation, add a `file://` URL to the `plugins` array in y
 }
 ```
 
-The package exports `./server`, `./tui`, and `./gui-experimental`; OpenCode discovers them from the same plugin entry. Restart the terminal after installation or an upgrade. In Desktop, open **Settings > Extensions > Plugins**, ensure the plugin is enabled, and click **Reload** after upgrading.
+The package exports `./server`, `./tui` (TypeScript source at `src/tui.tsx`), and `./gui-experimental` (TypeScript source at `src/gui.tsx`). OpenCode finds these from the same plugin entry and loads the TypeScript parts directly, with no build step. Restart the terminal after installation or an upgrade. In Desktop, open **Settings > Extensions > Plugins**, ensure the plugin is enabled, and click **Reload** after upgrading.
 
 ## Use
 
@@ -71,7 +71,7 @@ The package exports `./server`, `./tui`, and `./gui-experimental`; OpenCode disc
 3. Click a provider. The filled dot marks the active selection.
 4. Click **Automatic routing** to remove the pin.
 
-The plugin reads the model currently selected in the prompt, including in new sessions. Before a new session's first message — when the host cannot name a model yet — it falls back to your most recently used OpenRouter model, which is what the new session will send with. Provider selection affects subsequent requests, including retries and continuation turns for that model.
+The plugin reads the model currently selected in the prompt, including in new sessions. Before a new session's first message (when the host cannot name a model yet), it falls back to your most recently used OpenRouter model, which is what the new session will send with. Provider selection affects subsequent requests, including retries and continuation turns for that model.
 
 Input, output, and cache-read prices are shown separately in **USD per million tokens**. Throughput is tokens per second; latency is time to first token. Missing prices display as `—`, never as zero; unavailable metrics are omitted to reduce clutter. Region and service-tier endpoints are grouped under their routable provider slug; a `+N` suffix indicates additional variants.
 
@@ -104,13 +104,12 @@ npm install
 npm run check
 ```
 
-The check runs typechecking, unit and RPC tests, the existing terminal build, and the Desktop CommonJS build. Core modules are independent of either renderer. Tests cover model normalization, endpoint grouping, authenticated fetches, formatting, persistence, Desktop RPC handlers, and hard-routing behavior. A DOM rendering test also switches the real Desktop panel between light and dark modes and verifies its computed dropdown, color-scheme, and price-highlight styles.
+The check runs typechecking and unit and RPC tests. Core modules are independent of either renderer. Tests cover model normalization, endpoint grouping, authenticated fetches, formatting, persistence, Desktop RPC handlers, and hard-routing behavior. A DOM rendering test also switches the real Desktop panel between light and dark modes and verifies its computed dropdown, color-scheme, and price-highlight styles.
 
 The sidebar rendering and mouse-interaction check requires Node.js 26.4 or newer with native FFI enabled:
 
 ```sh
 node --experimental-ffi tests/verify-sidebar.mjs
-node --experimental-ffi --conditions=browser tests/verify-sidebar.mjs --bundle
 ```
 
 It renders the real terminal component at 38 and 72 columns with deterministic endpoint data, then verifies provider selection and automatic-routing reset.
