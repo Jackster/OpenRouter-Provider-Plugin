@@ -39,6 +39,8 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
   const Layout = ctx.GetService("Layout")
   const Models = ctx.GetService("Models")
   const Server = ctx.GetService("Server")
+  const Sessions = ctx.GetService("Sessions")
+  const Timeline = ctx.GetService("Timeline")
   const Toast = ctx.GetService("Toast")
 
   const changed = ctx.CreateSignal()
@@ -425,16 +427,25 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
     }
   })
 
+  // A side-panel tab needs a session with messages; on a draft (or a session
+  // with no turns yet) OpenPanel is a no-op, so fall back to the dialog.
+  function openTabOrDialog(): void {
+    void load()
+    const session = Sessions.Routed()
+    if (session && Timeline.Turns(session.id).length > 0) {
+      Layout.OpenPanel("providers")
+    } else {
+      Dialog.Open("providers-dialog")
+    }
+  }
+
   ctx.AddCommand({
     id: "open",
     title: "OpenRouter: Select upstream provider",
     description: "Compare live providers and pin one without fallbacks",
     group: "Provider",
     slash: { name: "openrouter" },
-    run: () => {
-      void load()
-      Layout.OpenPanel("providers")
-    },
+    run: openTabOrDialog,
   })
 
   ctx.AddCommand({
@@ -442,22 +453,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
     title: "OpenRouter: Select upstream provider",
     hidden: true,
     slash: { name: "or-provider" },
-    run: () => {
-      void load()
-      Layout.OpenPanel("providers")
-    },
-  })
-
-  ctx.AddCommand({
-    id: "open-dialog",
-    title: "OpenRouter: Select upstream provider (dialog)",
-    description: "Compare live providers in a modal picker and pin one without fallbacks",
-    group: "Provider",
-    slash: { name: "openrouter-dialog" },
-    run: () => {
-      void load()
-      Dialog.Open("providers-dialog")
-    },
+    run: openTabOrDialog,
   })
 
   ctx.AddPanel({
@@ -480,6 +476,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
     render: (view) =>
       view.Memo("providers-dialog", versionKey("dialog"), () => surfaceNode(view, "dialog")),
   })
+
   ctx.AddComposerPill({
     id: "provider",
     order: 10,
