@@ -8,3 +8,5 @@ sdk-reference/
 install-config/
 .DS_Store
 *.exe
+pnpm-lock.yaml
+pnpm-workspace.yaml
