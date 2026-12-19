@@ -393,7 +393,6 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
       ui.select({
         key: "sort",
         value: sort,
-        grow: 1,
         label: "Sort providers",
         options: providerSortOptions.map((option) => ({ value: option.value, label: option.label })),
         onChange: view.Handler((event) => {
@@ -403,7 +402,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
       }),
       ui.checkbox({
         key: "reverse",
-        text: "Reverse sorting",
+        text: "Reverse",
         checked: reverse,
         onChange: view.Handler((event) => {
           reverse = Boolean(event.checked)
