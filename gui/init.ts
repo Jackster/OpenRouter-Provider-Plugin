@@ -480,4 +480,22 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
     render: (view) =>
       view.Memo("providers-dialog", versionKey("dialog"), () => surfaceNode(view, "dialog")),
   })
+  ctx.AddComposerPill({
+    id: "provider",
+    order: 10,
+    show: () => {
+      const state = composerState()
+      if (state.kind !== "openrouter") return null
+      const name = dataModelID === state.id ? selectedName() : null
+      return {
+        label: name ? `Provider: ${name}` : "OpenRouter: Automatic",
+        title: "OpenRouter provider routing",
+        icon: "providers",
+      }
+    },
+    run: () => {
+      void load()
+      Dialog.Open("providers-dialog")
+    },
+  })
 })
