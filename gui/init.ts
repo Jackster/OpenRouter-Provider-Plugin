@@ -358,7 +358,7 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
         ? [
             ui.button({
               text: "Open side panel",
-              icon: "providers",
+              icon: "openrouter",
               size: "small",
               variant: "outline",
               disabled: !hasSessionMessages(),
@@ -499,9 +499,9 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
     id: "providers",
     title: "OpenRouter",
     description: "Pin an OpenRouter upstream provider for this model",
-    icon: "providers",
+    icon: "openrouter",
     wide: true,
-    mobile: { title: "OpenRouter", order: 50, kind: "drawer", icon: "providers" },
+    mobile: { title: "OpenRouter", order: 50, kind: "drawer", icon: "openrouter" },
     render: (view, props) =>
       view.Memo("providers-panel", versionKey(`panel:${props.sessionId}:${props.width}`), () =>
         surfaceNode(view, "panel"),
@@ -524,9 +524,9 @@ export default plugin.defineWindow<{ refreshIntervalMs?: number }>((ctx) => {
       if (state.kind !== "openrouter") return null
       const name = dataModelID === state.id ? selectedName() : null
       return {
-        label: name ? `Provider: ${name}` : "OpenRouter: Automatic",
+        label: name ? `Provider: ${name}` : "Provider: Automatic",
         title: "OpenRouter provider routing",
-        icon: "providers",
+        icon: "openrouter",
       }
     },
     run: () => {
