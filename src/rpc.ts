@@ -15,6 +15,8 @@ const providerSchema = {
     promptPrice: { type: "string" },
     completionPrice: { type: "string" },
     cacheReadPrice: { type: "string" },
+    effectivePrice: { type: "number" },
+    cacheHitRate: { type: "number" },
     uptime30m: { type: ["number", "null"] },
     uptime1d: { type: ["number", "null"] },
     latency: { type: ["number", "null"] },
@@ -36,6 +38,8 @@ export const OpenRouterRpc = Rpc.define({
           modelID,
           // The GUI reads the active credential and uses it only for this lookup.
           apiKey: { type: "string", minLength: 1 },
+          // Reload drops the cached effective-pricing stats for this model.
+          refreshPricing: { type: "boolean" },
         },
       },
       output: {

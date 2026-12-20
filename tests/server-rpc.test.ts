@@ -12,8 +12,10 @@ test("Desktop RPC lists, selects, and clears providers using shared state", asyn
   const previousFetch = globalThis.fetch
   process.env.OPENCODE_OPENROUTER_STATE_PATH = path
   let authorization = ""
-  globalThis.fetch = async (_url, init) => {
-    authorization = new Headers(init?.headers).get("authorization") ?? ""
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes("/api/v1/models/")) {
+      authorization = new Headers(init?.headers).get("authorization") ?? ""
+    }
     return Response.json({ data: { endpoints: [{
       name: "Liquid | LFM",
       provider_name: "Liquid",
@@ -64,9 +66,9 @@ test("Desktop RPC resolves the most recent OpenRouter model when none is given",
   const previousPath = process.env.OPENCODE_OPENROUTER_STATE_PATH
   const previousFetch = globalThis.fetch
   process.env.OPENCODE_OPENROUTER_STATE_PATH = path
-  let requested = ""
+  const requested: string[] = []
   globalThis.fetch = async (url) => {
-    requested = String(url)
+    requested.push(String(url))
     return Response.json({ data: { endpoints: [] } })
   }
 
@@ -83,14 +85,14 @@ test("Desktop RPC resolves the most recent OpenRouter model when none is given",
     // Nothing remembered yet: no fetch, empty result, null model.
     const empty = await handlers.providers({})
     assert.deepEqual(empty, { modelID: null, providers: [], selected: null })
-    assert.equal(requested, "")
+    assert.equal(requested.length, 0)
 
     // A remembered session model drives the lookup when the composer has none.
     const { rememberSessionModel } = await import("../src/state.ts")
     rememberSessionModel("session-1", "openrouter", "liquid/lfm", path)
     const resolved = await handlers.providers({})
     assert.equal(resolved.modelID, "liquid/lfm")
-    assert.ok(requested.includes("/models/liquid/lfm/endpoints"))
+    assert.ok(requested.some((url) => url.includes("/models/liquid/lfm/endpoints")))
     await cleanup?.()
   } finally {
     globalThis.fetch = previousFetch

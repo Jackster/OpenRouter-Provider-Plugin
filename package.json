@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-openrouter-provider",
-  "version": "0.2.0",
-  "description": "Select and hard-pin OpenRouter upstream providers from the OpenCode terminal or Desktop sidebar, with live pricing and performance metrics.",
+  "version": "0.3.0",
+  "description": "Select and hard-pin OpenRouter upstream providers from the OpenCode terminal or Desktop, with live pricing and performance metrics.",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -13,7 +13,7 @@
   "bugs": "https://github.com/Jackster/OpenRouter-Provider-Plugin/issues",
   "main": "./src/server.ts",
   "exports": {
-    "./gui-experimental": "./dist/gui-experimental.cjs",
+    "./gui-experimental": "./gui/plugin.toml",
     "./server": {
       "import": "./src/server.ts",
       "config": {
@@ -21,7 +21,7 @@
       }
     },
     "./tui": {
-      "import": "./dist/tui.js",
+      "import": "./src/tui.tsx",
       "config": {
         "refreshIntervalMs": "60000"
       }
@@ -29,15 +29,14 @@
   },
   "files": [
     "src",
-    "dist",
+    "gui",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs && vite build",
     "test": "node --conditions=browser --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test && npm run build"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p gui/tsconfig.json",
+    "check": "npm run typecheck && npm test"
   },
   "keywords": [
     "opencode",
@@ -48,29 +47,23 @@
     "routing"
   ],
   "engines": {
-    "opencode": ">=2.2.5"
+    "opencode": ">=2.6.0"
   },
   "peerDependencies": {
-    "@opencode/plugin": ">=2.2.5",
+    "@opencode/plugin": ">=2.6.0",
     "@opentui/core": "*",
     "@opentui/keymap": "*",
     "@opentui/solid": "*",
     "solid-js": "*"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.7",
-    "@babel/preset-typescript": "^7.29.7",
-    "@opencode/plugin": "^2.2.5",
+    "@opencode/plugin": "^2.6.4",
     "@opentui/core": "0.8.0",
     "@opentui/keymap": "0.8.0",
     "@opentui/solid": "0.8.0",
     "@types/node": "^24.0.0",
-    "babel-preset-solid": "^1.9.16",
     "esbuild": "^0.28.2",
-    "happy-dom": "^21.0.4",
     "solid-js": "^1.9.0",
-    "typescript": "^5.9.0",
-    "vite": "^8.3.5",
-    "vite-plugin-solid": "^2.11.15"
+    "typescript": "^5.9.0"
   }
 }
